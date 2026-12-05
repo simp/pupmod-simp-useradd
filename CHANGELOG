@@ -1,3 +1,10 @@
+* Thu Dec 03 2026 Steven Pritchard <steve@sicura.us> - 4.3.0
+- Add support for Ubuntu 22.04 and 24.04
+- On Ubuntu, the `simp:defaults` profile doesn't set the
+  `useradd::sysconfig_init` parameters, `useradd::passwd::files`,
+  `useradd::login_defs::purge`, `useradd::shells_entries` or
+  `useradd::purge_shells`, which would break or strip a stock Ubuntu system
+
 * Thu Nov 05 2026 Steven Pritchard <steve@sicura.us> - 4.2.0
 - Support puppet/systemd 11
 - With `useradd::sysconfig_init::systemd: true`, the emergency and rescue
