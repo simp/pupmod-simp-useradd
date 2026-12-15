@@ -55,7 +55,13 @@
 # @param porttime_checks_enab
 # @param quotas_enab
 # @param sha_crypt_min_rounds
+#   With `encrypt_method => 'SHA512'`, setting this makes `chpasswd` hang on
+#   EL10.
+#
 # @param sha_crypt_max_rounds
+#   With `encrypt_method => 'SHA512'`, setting this makes `chpasswd` hang on
+#   EL10.
+#
 # @param sulog_file
 # @param su_name
 # @param su_wheel_only

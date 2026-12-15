@@ -4,11 +4,11 @@ compliance_engine::enforcement:
 # Explicit site values. They sit above the compliance engine layer, so they
 # must win over the profile.
 useradd::login_defs::pass_max_days: 60
-# Deep-merged with the profile's securetty_entries.
-useradd::securetty_entries:
-  tty4:
+# Deep-merged with the profile's shells_entries.
+useradd::shells_entries:
+  /usr/bin/sh:
     ensure: absent
-  console: {}
+  /bin/tcsh: {}
 # A site turning off one of the profile's destructive toggles.
 useradd::purge_shells: false
 # Deep-merged with the profile's userdefaults_settings.

@@ -1,14 +1,17 @@
-# Manage settings in /etc/sysconfig/init, and the shell run by the emergency
-# and rescue targets
+# Manage the shell run by the emergency and rescue targets
 #
-# Each display parameter manages the key of the same name, upper-cased (`loglvl`
-# manages `LOGLEVEL`), editing the file in place. An unset parameter leaves its
-# key alone, and `absent` removes the key.
+# The other parameters manage `/etc/sysconfig/init` and are deprecated: no
+# supported OS ships the file, and only the legacy SysV init script functions
+# (`/etc/init.d/functions`, from the `initscripts` package) read it, to
+# format their output. They still work: each display parameter manages the key
+# of the same name, upper-cased (`loglvl` manages `LOGLEVEL`), editing the file
+# in place. An unset parameter leaves its key alone, and `absent` removes the
+# key.
 #
 # @param single_user_login
 #   The command `emergency.service` and `rescue.service` run, written to a
-#   systemd drop-in for each, and to `SINGLE`. `absent` removes the drop-ins
-#   and the key.
+#   systemd drop-in for each. `absent` removes the drop-ins, and the `SINGLE`
+#   key that earlier versions wrote to `/etc/sysconfig/init`.
 #
 # @param purge_dropins
 #   Remove every other drop-in for `emergency.service` and `rescue.service`.
@@ -32,37 +35,43 @@
 #   `systemd::purge_dropin_dirs`.
 #
 # @param bootup
+#   Deprecated. Written as provided.
+#
 # @param res_col
+#   Deprecated. Written as provided.
+#
 # @param move_to_col
-#   Written as provided.
+#   Deprecated. Written as provided.
 #
 # @param setcolor_success
-#   An ANSI color name (`black`, `red`, `green`, `yellow`, `blue`, `magenta`,
+#   Deprecated. An ANSI color name (`black`, `red`, `green`, `yellow`, `blue`, `magenta`,
 #   `cyan`, `white` or `default`), written as the `echo` command that sets it,
 #   or any other value, written as provided.
 #
 # @param setcolor_failure
-#   See `setcolor_success`.
+#   Deprecated. See `setcolor_success`.
 #
 # @param setcolor_warning
-#   See `setcolor_success`.
+#   Deprecated. See `setcolor_success`.
 #
 # @param setcolor_normal
-#   See `setcolor_success`.
+#   Deprecated. See `setcolor_success`.
 #
 # @param loglvl
+#   Deprecated. Written as provided.
+#
 # @param prompt
-#   Written as `yes`/`no`.
+#   Deprecated. Written as `yes`/`no`.
 #
 # @param autoswap
-#   Written as `yes`/`no`.
+#   Deprecated. Written as `yes`/`no`.
 #
 # @param mode
-#   The mode of `/etc/sysconfig/init`, owned by `root:root`. Leaves the mode
+#   Deprecated. The mode of `/etc/sysconfig/init`, owned by `root:root`. Leaves the mode
 #   alone when unset.
 #
 # @param purge
-#   Remove every key from `/etc/sysconfig/init` the class doesn't set.
+#   Deprecated. Remove every key from `/etc/sysconfig/init` the class doesn't set.
 #   Comments stay. Nothing is purged while no key is set.
 #
 # author: SIMP Team <simp@simp-project.com>
@@ -84,6 +93,31 @@ class useradd::sysconfig_init (
   Optional[Stdlib::Filemode]                              $mode              = undef,
   Boolean                                                 $purge             = false,
 ) {
+  $_deprecated = {
+    'bootup'           => $bootup,
+    'res_col'          => $res_col,
+    'move_to_col'      => $move_to_col,
+    'setcolor_success' => $setcolor_success,
+    'setcolor_failure' => $setcolor_failure,
+    'setcolor_warning' => $setcolor_warning,
+    'setcolor_normal'  => $setcolor_normal,
+    'loglvl'           => $loglvl,
+    'prompt'           => $prompt,
+    'autoswap'         => $autoswap,
+    'mode'             => $mode,
+    'purge'            => $purge ? { true => true, default => undef },
+  }.filter |$param, $value| { $value =~ NotUndef }
+
+  $_deprecated.each |$param, $value| {
+    deprecation("useradd::sysconfig_init::${param}", "useradd::sysconfig_init::${param} is deprecated and will be removed in a future release. Only the legacy SysV init script functions read /etc/sysconfig/init.", false)
+  }
+
+  # Nothing reads SINGLE, so it's only ever removed.
+  $_single = $single_user_login ? {
+    'absent' => 'absent',
+    default  => undef,
+  }
+
   $_ansi = {
     'black'   => 30,
     'red'     => 31,
@@ -104,7 +138,7 @@ class useradd::sysconfig_init (
     'SETCOLOR_FAILURE' => $setcolor_failure.then |$c| { $_ansi[$c].lest || { $c } },
     'SETCOLOR_WARNING' => $setcolor_warning.then |$c| { $_ansi[$c].lest || { $c } },
     'SETCOLOR_NORMAL'  => $setcolor_normal.then |$c| { $_ansi[$c].lest || { $c } },
-    'SINGLE'           => $single_user_login,
+    'SINGLE'           => $_single,
     'LOGLEVEL'         => $loglvl,
     'PROMPT'           => $prompt,
     'AUTOSWAP'         => $autoswap,

@@ -61,6 +61,14 @@ describe 'useradd::sysconfig_init' do
     it { is_expected.not_to contain_augeas(setting('SINGLE')) }
     it { is_expected.to contain_augeas('/etc/sysconfig/init purge 0') }
     it { is_expected.to contain_file('/etc/sysconfig/init').with(mode: '0644').without_ensure }
+
+    context 'and strict=error' do
+      before(:each) { Puppet[:strict] = :error }
+
+      it 'warns of the deprecations without failing' do
+        is_expected.to compile.with_all_deps
+      end
+    end
   end
 
   context 'with a setting absent' do
@@ -80,7 +88,7 @@ describe 'useradd::sysconfig_init' do
     end
 
     it { is_expected.to compile.with_all_deps }
-    it { is_expected.to contain_augeas('/etc/sysconfig/init SINGLE').with_changes(['rm SINGLE[position() > 1]', 'set SINGLE "/sbin/sulogin"']) }
+    it { is_expected.not_to contain_augeas('/etc/sysconfig/init SINGLE') }
 
     ['emergency', 'rescue'].each do |unit|
       it { is_expected.to contain_file("/etc/systemd/system/#{unit}.service.d").with(ensure: 'directory', mode: dir_mode, recurse: false, purge: false) }
@@ -205,6 +213,7 @@ describe 'useradd::sysconfig_init' do
   context 'with single_user_login absent' do
     let(:params) { { single_user_login: 'absent' } }
 
+    it { is_expected.to contain_augeas('/etc/sysconfig/init SINGLE').with_changes('rm SINGLE') }
     it { is_expected.to contain_file('/etc/systemd/system/rescue.service.d/rescue_exec.conf').with_ensure('absent') }
     it { is_expected.not_to contain_file('/etc/systemd/system/rescue.service.d') }
   end

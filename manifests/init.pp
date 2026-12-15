@@ -2,7 +2,8 @@
 #
 # A bare `include useradd` manages nothing except removing the
 # `/etc/profile.d/simp.sh` and `simp.csh` scripts written by useradd 3.x. Each
-# setting is managed only when its parameter is set. To restore the behavior of useradd 3.x, enforce the
+# setting is managed only when its parameter is set. To restore the behavior of
+# useradd 3.x, except for `/etc/securetty` and `/etc/sysconfig/init`, enforce the
 # `simp:defaults` compliance profile:
 #
 #   compliance_engine::enforcement:
@@ -10,7 +11,9 @@
 #
 # @param securetty_entries
 #   ttys root may log in from, each mapped to its options. `{}` adds the tty
-#   to `/etc/securetty` in place.
+#   to `/etc/securetty` in place. Only `pam_securetty` reads the file, and no
+#   PAM service on a stock EL8 or later host uses it, so this restricts nothing
+#   unless the site adds it to one.
 #
 # @option securetty_entries [Enum['present', 'absent']] :ensure
 #   `absent` removes the tty. Defaults to `present`.
@@ -78,7 +81,7 @@
 #   Deprecated: set `useradd::passwd::files` instead. `false` skips the class.
 #
 # @param manage_sysconfig_init
-#   Deprecated: set the parameters of `useradd::sysconfig_init` instead.
+#   Deprecated: set `useradd::sysconfig_init::single_user_login` instead.
 #   `false` skips the class.
 #
 # @param manage_useradd
@@ -119,7 +122,11 @@ class useradd (
         'passwd' => 'manage_passwd_perms',
         default  => "manage_${class}",
       }
-      deprecation("useradd::${_param}", "useradd::${_param} is deprecated and will be removed in a future release. Set the parameters of useradd::${class} instead.", false)
+      $_instead = $class ? {
+        'sysconfig_init' => 'useradd::sysconfig_init::single_user_login',
+        default          => "the parameters of useradd::${class}",
+      }
+      deprecation("useradd::${_param}", "useradd::${_param} is deprecated and will be removed in a future release. Set ${_instead} instead.", false)
     }
 
     unless $manage == false {

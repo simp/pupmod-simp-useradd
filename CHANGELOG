@@ -1,3 +1,20 @@
+* Tue Dec 15 2026 Mike Riddle <mike@sicura.us> - 5.0.0
+- **BREAKING:** `simp:defaults` no longer manages `/etc/securetty`, which only
+  `pam_securetty` reads and no stock EL8-10 PAM service uses. If you added
+  `pam_securetty` to a PAM service, set `useradd::securetty_entries`,
+  `useradd::purge_securetty` and `useradd::securetty_mode` yourself; without
+  the file, `pam_securetty` lets root log in from any tty
+- **BREAKING:** `simp:defaults` no longer manages `/etc/sysconfig/init`, and
+  `useradd::sysconfig_init::single_user_login` no longer writes `SINGLE` to
+  it. The emergency and rescue drop-ins are unchanged
+- On EL8 and EL9, `simp:defaults` sets `SHA_CRYPT_MIN_ROUNDS` and
+  `SHA_CRYPT_MAX_ROUNDS` to 100000, the maximum EL9 ships, instead of 5000 and
+  10000
+- Fix `chpasswd` hanging on EL10 under `simp:defaults`, which no longer sets
+  `SHA_CRYPT_MIN_ROUNDS` and `SHA_CRYPT_MAX_ROUNDS` there, and purges them
+- Deprecate every `useradd::sysconfig_init` parameter except
+  `single_user_login`, `purge_dropins` and `systemd`
+
 * Thu Nov 05 2026 Steven Pritchard <steve@sicura.us> - 4.2.0
 - Support puppet/systemd 11
 - With `useradd::sysconfig_init::systemd: true`, the emergency and rescue

@@ -5,7 +5,8 @@ require 'yaml'
 
 # Tests the `simp:defaults` compliance profile end to end: with
 # `compliance_engine::enforcement: [simp:defaults]` in Hiera, the otherwise
-# no-op `include useradd` must reproduce what useradd 3.x managed by default.
+# no-op `include useradd` must reproduce what useradd 3.x managed by default,
+# except for the files that restrict nothing on EL8-10.
 #
 # The "bare include manages nothing" specs live in init_spec.rb.
 describe 'useradd' do
@@ -56,6 +57,18 @@ describe 'useradd' do
       deprecated = %r{::(manage_\w+|securetty|shells|shells_default|userdefaults|groupdefaults)\z}
       params = checks.values.map { |c| c['settings']['parameter'] }
       expect(params.grep(deprecated)).to be_empty
+      # Everything in this class that manages /etc/sysconfig/init is deprecated.
+      expect(params.grep(%r{::sysconfig_init::})).to contain_exactly(
+        'useradd::sysconfig_init::single_user_login', 'useradd::sysconfig_init::systemd'
+      )
+    end
+
+    # EL9 ships SHA_CRYPT_MAX_ROUNDS 100000, and the profile purges login.defs,
+    # so it must set the rounds, and no lower.
+    it 'does not lower the password hash rounds' do
+      ['min', 'max'].each do |bound|
+        expect(checks["simp:defaults.useradd.login_defs.sha_crypt_#{bound}_rounds"]['settings']['value']).to be >= 100_000
+      end
     end
 
     # simp_options::uid/gid still feed these; a literal would override sites.
@@ -72,22 +85,33 @@ describe 'useradd' do
     on_supported_os.each do |os, os_facts|
       context "on #{os}" do
         let(:facts) { os_facts.merge(custom_hiera: 'simp_defaults_enforced', init_systems: ['systemd']) }
+        let(:os_major) { os.split('-')[1] }
 
         it { is_expected.to compile.with_all_deps }
 
+        # `confine` limits a check to some releases.
         checks.each_value do |check|
-          it "sets #{check['settings']['parameter']}" do
+          it "#{check['confine'] ? 'sets, where confined,' : 'sets'} #{check['settings']['parameter']}" do
             klass, _, name = check['settings']['parameter'].rpartition('::')
-            is_expected.to contain_class(klass).with(name => check['settings']['value'])
+            applies = check.dig('confine', 'os.release.major')&.include?(os_major) != false
+            is_expected.to contain_class(klass).with(name => applies ? check['settings']['value'] : nil)
           end
         end
 
-        it 'restores the securetty entries, purge and mode' do
-          ['tty0', 'tty1', 'tty2', 'tty3', 'tty4'].each do |tty|
-            is_expected.to contain_augeas("/etc/securetty #{tty}").with_changes("set 01[last()+1] #{tty}")
+        # With SHA512, either key makes chpasswd hang on EL10.
+        it 'sets the SHA_CRYPT rounds only before EL10' do
+          ['SHA_CRYPT_MIN_ROUNDS', 'SHA_CRYPT_MAX_ROUNDS'].each do |key|
+            if os_major.to_i < 10
+              is_expected.to contain_augeas("/etc/login.defs #{key}")
+            else
+              is_expected.not_to contain_augeas("/etc/login.defs #{key}")
+            end
           end
-          is_expected.to contain_augeas('/etc/securetty purge')
-          is_expected.to contain_file('/etc/securetty').with_mode('0400')
+        end
+
+        it 'leaves /etc/securetty and /etc/sysconfig/init alone' do
+          managed = catalogue.resources.select { |r| ['File', 'Augeas'].include?(r.type) }.map(&:title)
+          expect(managed.grep(%r{\A/etc/(securetty|sysconfig/init)})).to be_empty
         end
 
         it 'restores the shells and purges the rest' do
@@ -163,10 +187,10 @@ describe 'useradd' do
       is_expected.to contain_augeas('/etc/login.defs PASS_MAX_DAYS').with_changes(['rm PASS_MAX_DAYS[position() > 1]', 'set PASS_MAX_DAYS "60"'])
     end
 
-    it 'merges the site securetty entries with the profile' do
-      is_expected.to contain_augeas('/etc/securetty console').with_changes('set 01[last()+1] console')
-      is_expected.to contain_augeas('/etc/securetty tty1').with_changes('set 01[last()+1] tty1')
-      is_expected.to contain_augeas('/etc/securetty tty4').with_changes(%r{\Arm })
+    it 'merges the site shells entries with the profile' do
+      is_expected.to contain_augeas('/etc/shells /bin/tcsh').with_changes('set 01[last()+1] /bin/tcsh')
+      is_expected.to contain_augeas('/etc/shells /bin/sh').with_changes('set 01[last()+1] /bin/sh')
+      is_expected.to contain_augeas('/etc/shells /usr/bin/sh').with_changes(%r{\Arm })
     end
 
     it 'lets the site turn off a destructive toggle' do
@@ -182,7 +206,7 @@ describe 'useradd' do
 
     it 'leaves the rest of the profile in force' do
       is_expected.to contain_augeas('/etc/login.defs PASS_MIN_DAYS')
-      is_expected.to contain_augeas('/etc/securetty purge')
+      is_expected.to contain_augeas('/etc/login.defs purge 0')
     end
   end
 

@@ -6,6 +6,7 @@
 
 #### Table of Contents
 
+1. [Breaking changes in 5.0.0](#breaking-changes-in-500)
 1. [Breaking changes in 4.0.0](#breaking-changes-in-400)
 1. [Description](#description)
 2. [Setup - The basics of getting started with useradd](#setup)
@@ -17,6 +18,40 @@
 6. [Deprecations](#deprecations)
 7. [Development - Guide for contributing to the module](#development)
     * [Acceptance Tests - Beaker env variables](#acceptance-tests)
+
+
+## Breaking changes in 5.0.0
+
+`simp:defaults` no longer manages two files that restrict nothing on a stock
+EL8, EL9 or EL10 host. Files already on a node are left as they are.
+
+* **`/etc/securetty`**: only `pam_securetty` reads it, and no packaged PAM
+  service uses that module. If you added `pam_securetty` to a PAM service, set
+  the entries yourself, or new hosts won't have the file and `pam_securetty`
+  will let root log in from any tty:
+
+  ```yaml
+  useradd::securetty_entries:
+    tty0: {}
+    tty1: {}
+    tty2: {}
+    tty3: {}
+    tty4: {}
+  useradd::purge_securetty: true
+  useradd::securetty_mode: '0400'
+  ```
+
+* **`/etc/sysconfig/init`**: only the legacy SysV init script functions, from
+  the `initscripts` package, read it, to format their output. The
+  `useradd::sysconfig_init` parameters that manage it still work, but are
+  deprecated. `single_user_login` still writes the emergency and rescue
+  drop-ins, and no longer writes `SINGLE` to this file.
+
+On EL8 and EL9, `simp:defaults` also raises `SHA_CRYPT_MIN_ROUNDS` and
+`SHA_CRYPT_MAX_ROUNDS` to 100000. The earlier 5000 and 10000 were below the
+maximum EL9 ships. On EL10 it no longer sets either key, and its `login.defs`
+purge removes them: with `ENCRYPT_METHOD SHA512`, either one makes `chpasswd`
+hang.
 
 
 ## Breaking changes in 4.0.0
@@ -39,7 +74,8 @@ To get the 3.x behavior back, either:
 
 * or set the parameters you need in Hiera.
 
-Values set in site Hiera take precedence over the profile.
+Values set in site Hiera take precedence over the profile. Since 5.0.0 the
+profile leaves out [two files](#breaking-changes-in-500).
 
 ### Files are edited in place
 
@@ -206,9 +242,9 @@ single entry:
 
 ```yaml
 ---
-useradd::securetty_entries:
-  console: {}
-  tty4:
+useradd::shells_entries:
+  /bin/tcsh: {}
+  /usr/bin/sh:
     ensure: absent
 ```
 
