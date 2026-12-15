@@ -7,8 +7,11 @@
 - **BREAKING:** `simp:defaults` no longer manages `/etc/sysconfig/init`, and
   `useradd::sysconfig_init::single_user_login` no longer writes `SINGLE` to
   it. The emergency and rescue drop-ins are unchanged
-- `simp:defaults` sets `SHA_CRYPT_MIN_ROUNDS` and `SHA_CRYPT_MAX_ROUNDS` to
-  100000, the maximum EL9 ships, instead of 5000 and 10000
+- On EL8 and EL9, `simp:defaults` sets `SHA_CRYPT_MIN_ROUNDS` and
+  `SHA_CRYPT_MAX_ROUNDS` to 100000, the maximum EL9 ships, instead of 5000 and
+  10000
+- Fix `chpasswd` hanging on EL10 under `simp:defaults`, which no longer sets
+  `SHA_CRYPT_MIN_ROUNDS` and `SHA_CRYPT_MAX_ROUNDS` there, and purges them
 - Deprecate every `useradd::sysconfig_init` parameter except
   `single_user_login`, `purge_dropins` and `systemd`
 

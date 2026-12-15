@@ -164,6 +164,8 @@ describe 'useradd class' do
       context 'when enforcing simp:defaults' do
         it 'converges in one run' do
           on(host, 'rm -f /etc/securetty /etc/sysconfig/init')
+          # The rounds earlier versions of the profile wrote.
+          on(host, 'sed -i "/^SHA_CRYPT_/d" /etc/login.defs && printf "SHA_CRYPT_MIN_ROUNDS 5000\\nSHA_CRYPT_MAX_ROUNDS 10000\\n" >> /etc/login.defs')
           # The 3.x login scripts, which the profile removes.
           on(host, 'echo "umask 0022" > /etc/profile.d/simp.sh && echo "umask 0022" > /etc/profile.d/simp.csh')
           with_simp_defaults_enforced(host) do
@@ -180,7 +182,12 @@ describe 'useradd class' do
           defs = on(host, 'cat /etc/login.defs').stdout
           expect(defs).to match(%r{^PASS_MAX_DAYS\s+180$})
           expect(defs).to match(%r{^UMASK\s+007$})
-          expect(defs).to match(%r{^SHA_CRYPT_MAX_ROUNDS\s+100000$})
+          if fact_on(host, 'os.release.major').to_i < 10
+            expect(defs).to match(%r{^SHA_CRYPT_MIN_ROUNDS\s+100000$})
+            expect(defs).to match(%r{^SHA_CRYPT_MAX_ROUNDS\s+100000$})
+          else
+            expect(defs).not_to match(%r{^SHA_CRYPT_})
+          end
           expect(defs).to match(%r{^UID_MIN\s+\d+$})
           expect(defs).to match(%r{^GID_MAX\s+\d+$})
           expect(on(host, 'stat -c "%a" /etc/login.defs').stdout.strip).to eq('640')
@@ -239,6 +246,11 @@ describe 'useradd class' do
 
         it 'is used by useradd' do
           on(host, 'useradd -M ua_two && chage -l ua_two | grep -E "^Maximum.*: 180$"; rc=$?; userdel ua_two; exit $rc')
+        end
+
+        # With SHA512 and either SHA_CRYPT_*_ROUNDS key, it hangs on EL10.
+        it 'lets chpasswd set a password' do
+          on(host, 'useradd -M ua_three && echo "ua_three:Xy9-Long.passw0rd" | timeout -s KILL 30 chpasswd && grep -q "^ua_three:[$]6[$]" /etc/shadow; rc=$?; userdel ua_three; exit $rc')
         end
       end
 

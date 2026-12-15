@@ -81,7 +81,7 @@
 #   Deprecated: set `useradd::passwd::files` instead. `false` skips the class.
 #
 # @param manage_sysconfig_init
-#   Deprecated: set the parameters of `useradd::sysconfig_init` instead.
+#   Deprecated: set `useradd::sysconfig_init::single_user_login` instead.
 #   `false` skips the class.
 #
 # @param manage_useradd
@@ -122,7 +122,11 @@ class useradd (
         'passwd' => 'manage_passwd_perms',
         default  => "manage_${class}",
       }
-      deprecation("useradd::${_param}", "useradd::${_param} is deprecated and will be removed in a future release. Set the parameters of useradd::${class} instead.", false)
+      $_instead = $class ? {
+        'sysconfig_init' => 'useradd::sysconfig_init::single_user_login',
+        default          => "the parameters of useradd::${class}",
+      }
+      deprecation("useradd::${_param}", "useradd::${_param} is deprecated and will be removed in a future release. Set ${_instead} instead.", false)
     }
 
     unless $manage == false {

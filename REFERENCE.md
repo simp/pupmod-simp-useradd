@@ -227,7 +227,7 @@ Default value: `undef`
 
 Data type: `Optional[Boolean]`
 
-Deprecated: set the parameters of `useradd::sysconfig_init` instead.
+Deprecated: set `useradd::sysconfig_init::single_user_login` instead.
 `false` skips the class.
 
 Default value: `undef`
@@ -1110,7 +1110,8 @@ Default value: `undef`
 
 Data type: `Optional[Variant[Integer, Enum['absent']]]`
 
-
+With `encrypt_method => 'SHA512'`, setting this makes `chpasswd` hang on
+EL10.
 
 Default value: `undef`
 
@@ -1118,7 +1119,8 @@ Default value: `undef`
 
 Data type: `Optional[Variant[Integer, Enum['absent']]]`
 
-
+With `encrypt_method => 'SHA512'`, setting this makes `chpasswd` hang on
+EL10.
 
 Default value: `undef`
 

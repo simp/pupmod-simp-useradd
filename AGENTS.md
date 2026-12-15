@@ -88,6 +88,8 @@ itself.
   `undef`; restore any 3.x value in `SIMP/compliance_profiles/checks.yaml`.
 - **The profile purges `login.defs`**, so dropping a `login_defs` check also
   removes the value the OS ships (e.g. EL9's `SHA_CRYPT_MAX_ROUNDS 100000`).
+- **The `SHA_CRYPT_*_ROUNDS` checks are confined to EL8 and EL9.** On EL10,
+  either key with `ENCRYPT_METHOD SHA512` makes `chpasswd` hang.
 - **Check IDs use dots:** `simp:defaults.useradd.login_defs.umask`.
   `spec/classes/useradd_simp_defaults_profile_spec.rb` enforces the naming,
   that every check's parameter exists, and that no deprecated parameter is

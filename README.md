@@ -47,8 +47,11 @@ EL8, EL9 or EL10 host. Files already on a node are left as they are.
   deprecated. `single_user_login` still writes the emergency and rescue
   drop-ins, and no longer writes `SINGLE` to this file.
 
-`simp:defaults` also raises `SHA_CRYPT_MIN_ROUNDS` and `SHA_CRYPT_MAX_ROUNDS` to
-100000. The earlier 5000 and 10000 were below the maximum EL9 ships.
+On EL8 and EL9, `simp:defaults` also raises `SHA_CRYPT_MIN_ROUNDS` and
+`SHA_CRYPT_MAX_ROUNDS` to 100000. The earlier 5000 and 10000 were below the
+maximum EL9 ships. On EL10 it no longer sets either key, and its `login.defs`
+purge removes them: with `ENCRYPT_METHOD SHA512`, either one makes `chpasswd`
+hang.
 
 
 ## Breaking changes in 4.0.0

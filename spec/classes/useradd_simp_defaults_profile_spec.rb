@@ -85,13 +85,27 @@ describe 'useradd' do
     on_supported_os.each do |os, os_facts|
       context "on #{os}" do
         let(:facts) { os_facts.merge(custom_hiera: 'simp_defaults_enforced', init_systems: ['systemd']) }
+        let(:os_major) { os.split('-')[1] }
 
         it { is_expected.to compile.with_all_deps }
 
+        # `confine` limits a check to some releases.
         checks.each_value do |check|
-          it "sets #{check['settings']['parameter']}" do
+          it "#{check['confine'] ? 'sets, where confined,' : 'sets'} #{check['settings']['parameter']}" do
             klass, _, name = check['settings']['parameter'].rpartition('::')
-            is_expected.to contain_class(klass).with(name => check['settings']['value'])
+            applies = check.dig('confine', 'os.release.major')&.include?(os_major) != false
+            is_expected.to contain_class(klass).with(name => applies ? check['settings']['value'] : nil)
+          end
+        end
+
+        # With SHA512, either key makes chpasswd hang on EL10.
+        it 'sets the SHA_CRYPT rounds only before EL10' do
+          ['SHA_CRYPT_MIN_ROUNDS', 'SHA_CRYPT_MAX_ROUNDS'].each do |key|
+            if os_major.to_i < 10
+              is_expected.to contain_augeas("/etc/login.defs #{key}")
+            else
+              is_expected.not_to contain_augeas("/etc/login.defs #{key}")
+            end
           end
         end
 

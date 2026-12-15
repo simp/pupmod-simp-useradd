@@ -2,7 +2,8 @@
 # Restores the behavior of useradd 3.x, except for /etc/securetty,
 # which restricts nothing on a stock EL8-10 host, /etc/sysconfig/init, which
 # only formats the output of legacy SysV init scripts, and the
-# SHA_CRYPT_*_ROUNDS, which 3.x set below what EL9 ships. Enforce it with
+# SHA_CRYPT_*_ROUNDS, which 3.x set below what EL9 ships and which hang
+# chpasswd on EL10. Enforce it with
 #
 #   compliance_engine::enforcement:
 #     - simp:defaults
