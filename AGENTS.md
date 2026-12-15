@@ -27,7 +27,9 @@ Lists are `*_entries` Hashes of entry → `Useradd::EntryOptions`, merged `deep`
 The 3.x behavior comes back through the shipped `simp:defaults` compliance
 profile (`SIMP/compliance_profiles/`), enforced with
 `compliance_engine::enforcement: [simp:defaults]`. The profile sets no
-deprecated parameter and no UID/GID range.
+deprecated parameter and no UID/GID range. Since 5.0.0 it leaves out
+`/etc/securetty` and `/etc/sysconfig/init`, which restrict nothing on a
+stock EL8-10 host.
 
 ### Business logic
 
@@ -61,9 +63,9 @@ itself.
   `useradd::etc_profile::script` (`simp-b-tmout.sh`, `zz-simp-umask.sh`,
   ...), `simp:defaults` included. The 3.x `simp.sh`/`simp.csh` are always
   removed.
-- **`useradd::sysconfig_init`** — `/etc/sysconfig/init`, per-key augeas
-  (`Shellvars.lns`), `mode`, `purge`; plus the emergency/rescue drop-ins when
-  `single_user_login` is set on systemd hosts. Includes `systemd` only when
+- **`useradd::sysconfig_init`** — the emergency/rescue drop-ins when
+  `single_user_login` is set on systemd hosts; plus `/etc/sysconfig/init`,
+  per-key augeas (`Shellvars.lns`), `mode`, `purge`, all deprecated. Includes `systemd` only when
   `systemd => true`; then the drop-ins are `systemd::dropin_file` resources,
   unless `purge_dropins` differs from `systemd::purge_dropin_dirs`. Otherwise
   they're plain `file` resources with a refresh-only `daemon-reload` exec.
@@ -84,6 +86,8 @@ itself.
 - **This module does not manage user accounts.**
 - **Never add a default that writes a value.** A new parameter defaults to
   `undef`; restore any 3.x value in `SIMP/compliance_profiles/checks.yaml`.
+- **The profile purges `login.defs`**, so dropping a `login_defs` check also
+  removes the value the OS ships (e.g. EL9's `SHA_CRYPT_MAX_ROUNDS 100000`).
 - **Check IDs use dots:** `simp:defaults.useradd.login_defs.umask`.
   `spec/classes/useradd_simp_defaults_profile_spec.rb` enforces the naming,
   that every check's parameter exists, and that no deprecated parameter is

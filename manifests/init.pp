@@ -2,7 +2,8 @@
 #
 # A bare `include useradd` manages nothing except removing the
 # `/etc/profile.d/simp.sh` and `simp.csh` scripts written by useradd 3.x. Each
-# setting is managed only when its parameter is set. To restore the behavior of useradd 3.x, enforce the
+# setting is managed only when its parameter is set. To restore the behavior of
+# useradd 3.x, except for `/etc/securetty` and `/etc/sysconfig/init`, enforce the
 # `simp:defaults` compliance profile:
 #
 #   compliance_engine::enforcement:
@@ -10,7 +11,9 @@
 #
 # @param securetty_entries
 #   ttys root may log in from, each mapped to its options. `{}` adds the tty
-#   to `/etc/securetty` in place.
+#   to `/etc/securetty` in place. Only `pam_securetty` reads the file, and no
+#   PAM service on a stock EL8 or later host uses it, so this restricts nothing
+#   unless the site adds it to one.
 #
 # @option securetty_entries [Enum['present', 'absent']] :ensure
 #   `absent` removes the tty. Defaults to `present`.

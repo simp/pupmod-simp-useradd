@@ -12,7 +12,7 @@
 * [`useradd::login_defs`](#useradd--login_defs): Manage settings in /etc/login.defs  Each parameter manages the login.defs key of the same name, upper-cased, editing the file in place. An un
 * [`useradd::nss`](#useradd--nss): Manage settings in /etc/default/nss  Read by `libnss_nis`. Each parameter manages the key of the same name, upper-cased, editing the file in
 * [`useradd::passwd`](#useradd--passwd): Manage the ownership and permissions of shadow and passwd related files  author: SIMP Team <simp@simp-project.com>
-* [`useradd::sysconfig_init`](#useradd--sysconfig_init): Manage settings in /etc/sysconfig/init, and the shell run by the emergency and rescue targets  Each display parameter manages the key of the
+* [`useradd::sysconfig_init`](#useradd--sysconfig_init): Manage the shell run by the emergency and rescue targets  The other parameters manage `/etc/sysconfig/init` and are deprecated: no supported
 * [`useradd::useradd`](#useradd--useradd): Manage settings in /etc/default/useradd  See useradd(8) for more details. Each parameter manages the key of the same name, upper-cased, editi
 
 ### Defined types
@@ -50,7 +50,8 @@ Manage settings regarding users and user creation
 
 A bare `include useradd` manages nothing except removing the
 `/etc/profile.d/simp.sh` and `simp.csh` scripts written by useradd 3.x. Each
-setting is managed only when its parameter is set. To restore the behavior of useradd 3.x, enforce the
+setting is managed only when its parameter is set. To restore the behavior of
+useradd 3.x, except for `/etc/securetty` and `/etc/sysconfig/init`, enforce the
 `simp:defaults` compliance profile:
 
   compliance_engine::enforcement:
@@ -84,7 +85,9 @@ The following parameters are available in the `useradd` class:
 Data type: `Hash[Useradd::Tty, Useradd::EntryOptions]`
 
 ttys root may log in from, each mapped to its options. `{}` adds the tty
-to `/etc/securetty` in place.
+to `/etc/securetty` in place. Only `pam_securetty` reads the file, and no
+PAM service on a stock EL8 or later host uses it, so this restricts nothing
+unless the site adds it to one.
 
 Options:
 
@@ -1385,12 +1388,15 @@ Default value: `{}`
 
 ### <a name="useradd--sysconfig_init"></a>`useradd::sysconfig_init`
 
-Manage settings in /etc/sysconfig/init, and the shell run by the emergency
-and rescue targets
+Manage the shell run by the emergency and rescue targets
 
-Each display parameter manages the key of the same name, upper-cased (`loglvl`
-manages `LOGLEVEL`), editing the file in place. An unset parameter leaves its
-key alone, and `absent` removes the key.
+The other parameters manage `/etc/sysconfig/init` and are deprecated: no
+supported OS ships the file, and only the legacy SysV init script functions
+(`/etc/init.d/functions`, from the `initscripts` package) read it, to
+format their output. They still work: each display parameter manages the key
+of the same name, upper-cased (`loglvl` manages `LOGLEVEL`), editing the file
+in place. An unset parameter leaves its key alone, and `absent` removes the
+key.
 
 author: SIMP Team <simp@simp-project.com>
 
@@ -1419,8 +1425,8 @@ The following parameters are available in the `useradd::sysconfig_init` class:
 Data type: `Optional[Variant[Stdlib::AbsolutePath, Enum['absent']]]`
 
 The command `emergency.service` and `rescue.service` run, written to a
-systemd drop-in for each, and to `SINGLE`. `absent` removes the drop-ins
-and the key.
+systemd drop-in for each. `absent` removes the drop-ins, and the `SINGLE`
+key that earlier versions wrote to `/etc/sysconfig/init`.
 
 Default value: `undef`
 
@@ -1459,7 +1465,7 @@ Default value: `false`
 
 Data type: `Optional[Variant[Useradd::Bootup, Enum['absent']]]`
 
-
+Deprecated. Written as provided.
 
 Default value: `undef`
 
@@ -1467,7 +1473,7 @@ Default value: `undef`
 
 Data type: `Optional[Variant[Integer, Enum['absent']]]`
 
-
+Deprecated. Written as provided.
 
 Default value: `undef`
 
@@ -1475,7 +1481,7 @@ Default value: `undef`
 
 Data type: `Optional[String]`
 
-Written as provided.
+Deprecated. Written as provided.
 
 Default value: `undef`
 
@@ -1483,7 +1489,7 @@ Default value: `undef`
 
 Data type: `Optional[String]`
 
-An ANSI color name (`black`, `red`, `green`, `yellow`, `blue`, `magenta`,
+Deprecated. An ANSI color name (`black`, `red`, `green`, `yellow`, `blue`, `magenta`,
 `cyan`, `white` or `default`), written as the `echo` command that sets it,
 or any other value, written as provided.
 
@@ -1493,7 +1499,7 @@ Default value: `undef`
 
 Data type: `Optional[String]`
 
-See `setcolor_success`.
+Deprecated. See `setcolor_success`.
 
 Default value: `undef`
 
@@ -1501,7 +1507,7 @@ Default value: `undef`
 
 Data type: `Optional[String]`
 
-See `setcolor_success`.
+Deprecated. See `setcolor_success`.
 
 Default value: `undef`
 
@@ -1509,7 +1515,7 @@ Default value: `undef`
 
 Data type: `Optional[String]`
 
-See `setcolor_success`.
+Deprecated. See `setcolor_success`.
 
 Default value: `undef`
 
@@ -1517,7 +1523,7 @@ Default value: `undef`
 
 Data type: `Optional[Variant[Integer[1,8], Enum['absent']]]`
 
-
+Deprecated. Written as provided.
 
 Default value: `undef`
 
@@ -1525,7 +1531,7 @@ Default value: `undef`
 
 Data type: `Optional[Variant[Boolean, Enum['absent']]]`
 
-Written as `yes`/`no`.
+Deprecated. Written as `yes`/`no`.
 
 Default value: `undef`
 
@@ -1533,7 +1539,7 @@ Default value: `undef`
 
 Data type: `Optional[Variant[Boolean, Enum['absent']]]`
 
-Written as `yes`/`no`.
+Deprecated. Written as `yes`/`no`.
 
 Default value: `undef`
 
@@ -1541,7 +1547,7 @@ Default value: `undef`
 
 Data type: `Optional[Stdlib::Filemode]`
 
-The mode of `/etc/sysconfig/init`, owned by `root:root`. Leaves the mode
+Deprecated. The mode of `/etc/sysconfig/init`, owned by `root:root`. Leaves the mode
 alone when unset.
 
 Default value: `undef`
@@ -1550,7 +1556,7 @@ Default value: `undef`
 
 Data type: `Boolean`
 
-Remove every key from `/etc/sysconfig/init` the class doesn't set.
+Deprecated. Remove every key from `/etc/sysconfig/init` the class doesn't set.
 Comments stay. Nothing is purged while no key is set.
 
 Default value: `false`
